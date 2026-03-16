@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalcPro - Scientific Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --calc-bg: rgba(255, 255, 255, 0.7);
+            --card-bg: rgba(255, 255, 255, 0.5);
+            --text: #1c1c1e;
+            --btn-bg: #ffffff;
+            --accent: #007aff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark-mode {
+            --bg: #000000;
+            --calc-bg: rgba(28, 28, 30, 0.8);
+            --card-bg: rgba(44, 44, 46, 0.6);
+            --text: #ffffff;
+            --btn-bg: #3a3a3c;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.4s, color 0.4s;
+        }
+
+        .container {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Calculator */
+        .calculator {
+            background: var(--calc-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 30px;
+            width: 370px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.4s;
+        }
+
+        .calculator.scientific {
+            width: 620px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #theme-toggle {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .sci-btn {
+            background: none;
+            border: 1.5px solid var(--text);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .sci-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .brand {
+            font-weight: 600;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
+            opacity: 0.5;
+        }
+
+        /* Display */
+        .display {
+            text-align: right;
+            margin-bottom: 24px;
+            padding: 10px;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        #prev-op {
+            font-size: 1.1rem;
+            opacity: 0.5;
+            min-height: 1.5rem;
+        }
+
+        #current-op {
+            font-size: 3.2rem;
+            font-weight: 300;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ===== BUTTON GRID ===== */
+        /*
+         * Normal mode: 4 columns
+         * Scientific mode: sci row (4 cols x 2 rows) + regular 4-col grid
+         * We use a unified 4-column grid for normal mode, and split into
+         * two sections in scientific mode: sci-row (8 items / 4 per row) + regular.
+         */
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* Scientific function row — hidden by default */
+        .sci-row {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .calculator.scientific .sci-row {
+            display: grid;
+        }
+
+        /* Base button */
+        .btn {
+            border: none;
+            background: var(--btn-bg);
+            color: var(--text);
+            padding: 18px 0;
+            border-radius: 18px;
+            font-size: 1.15rem;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+            transition: transform 0.12s, filter 0.12s, background 0.3s, color 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+        }
+
+        .btn.op {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .btn.accent {
+            color: #ff3b30;
+        }
+
+        /* Equal button spans 2 rows */
+        .btn.equal {
+            background: var(--accent);
+            color: #fff;
+            grid-row: span 2;
+        }
+
+        /* Scientific function buttons */
+        .btn.sci-func {
+            color: var(--accent);
+            font-size: 0.95rem;
+            font-style: italic;
+        }
+
+        /* Zero button spans 2 columns */
+        .btn.col-2 {
+            grid-column: span 2;
+        }
+
+        /* Side Panel */
+        .side-panel {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            transition: background 0.4s;
+        }
+
+        h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            opacity: 0.6;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+            padding-bottom: 8px;
+        }
+
+        #history-list {
+            list-style: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        #history-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+            font-size: 0.85rem;
+        }
+
+        .clear-btn {
+            width: 100%;
+            margin-top: 15px;
+            background: none;
+            border: 1px solid #ff3b30;
+            color: #ff3b30;
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #ff3b30;
+            color: #fff;
+        }
+
+        .picker-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="color"] {
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="container">
+        <div class="calculator" id="calc-container">
+            <div class="header">
+                <div class="header-left">
+                    <button id="theme-toggle" title="Toggle Dark/Light">🌙</button>
+                    <button id="sci-toggle" class="sci-btn">Scientific</button>
+                </div>
+                <div class="brand">ArcieL</div>
+            </div>
+
+            <div class="display">
+                <div id="prev-op"></div>
+                <div id="current-op">0</div>
+            </div>
+
+            <!-- Scientific function rows (2x4 = 8 buttons), hidden in normal mode -->
+            <div class="sci-row" id="sci-row-1">
+                <button class="btn sci-func" onclick="sciOp('sin')">sin</button>
+                <button class="btn sci-func" onclick="sciOp('cos')">cos</button>
+                <button class="btn sci-func" onclick="sciOp('tan')">tan</button>
+                <button class="btn sci-func" onclick="sciOp('log')">log</button>
+            </div>
+            <div class="sci-row" id="sci-row-2">
+                <button class="btn sci-func" onclick="sciOp('sqrt')">√</button>
+                <button class="btn sci-func" onclick="sciOp('pow')">xʸ</button>
+                <button class="btn sci-func" onclick="appendNumber(Math.PI.toFixed(10))">π</button>
+                <button class="btn sci-func" onclick="appendNumber(Math.E.toFixed(10))">e</button>
+            </div>
+
+            <!-- Regular 4-column button grid -->
+            <div class="buttons" id="btn-grid">
+                <!-- Row 1: AC DEL ÷ × -->
+                <button class="btn accent" onclick="clearDisplay()">AC</button>
+                <button class="btn accent" onclick="deleteLast()">DEL</button>
+                <button class="btn op" onclick="appendOperator('/')">÷</button>
+                <button class="btn op" onclick="appendOperator('*')">×</button>
+
+                <!-- Row 2: 7 8 9 - -->
+                <button class="btn" onclick="appendNumber('7')">7</button>
+                <button class="btn" onclick="appendNumber('8')">8</button>
+                <button class="btn" onclick="appendNumber('9')">9</button>
+                <button class="btn op" onclick="appendOperator('-')">-</button>
+
+                <!-- Row 3: 4 5 6 + -->
+                <button class="btn" onclick="appendNumber('4')">4</button>
+                <button class="btn" onclick="appendNumber('5')">5</button>
+                <button class="btn" onclick="appendNumber('6')">6</button>
+                <button class="btn op" onclick="appendOperator('+')">+</button>
+
+                <!-- Row 4: 1 2 3 = (= spans rows 4-5) -->
+                <button class="btn" onclick="appendNumber('1')">1</button>
+                <button class="btn" onclick="appendNumber('2')">2</button>
+                <button class="btn" onclick="appendNumber('3')">3</button>
+                <button class="btn equal" onclick="calculate()">=</button>
+
+                <!-- Row 5: 0 (span 2) . -->
+                <button class="btn col-2" onclick="appendNumber('0')">0</button>
+                <button class="btn" onclick="appendNumber('.')">.</button>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-card history-card">
+                <h3>History</h3>
+                <ul id="history-list">
+                    <li class="empty">No history yet</li>
+                </ul>
+                <button class="clear-btn" onclick="clearHistory()">Clear History</button>
+            </div>
+
+            <div class="panel-card theme-card">
+                <h3>Custom Theme</h3>
+                <div class="picker-group">
+                    <input type="color" id="color-picker" value="#007aff">
+                    <label>Accent Color</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── State ──────────────────────────────────────────────────────────────
+        // expression = array of tokens: numbers (string) and operators (string)
+        // e.g. ["3", "+", "5", "*", "2"]
+        // currentInput = what the user is currently typing
+        let expression = [];   // completed tokens so far
+        let currentInput = ""; // number being typed right now
+        let justCalculated = false; // so typing a number after = starts fresh
+
+        const currentOpDisplay = document.getElementById("current-op");
+        const prevOpDisplay    = document.getElementById("prev-op");
+        const historyList      = document.getElementById("history-list");
+        const colorPicker      = document.getElementById("color-picker");
+
+        // ── UI controls ────────────────────────────────────────────────────────
+        document.getElementById("theme-toggle").addEventListener("click", () => {
+            document.body.classList.toggle("dark-mode");
+            document.getElementById("theme-toggle").innerText =
+                document.body.classList.contains("dark-mode") ? "🌙" : "☀️";
+        });
+
+        document.getElementById("sci-toggle").addEventListener("click", (e) => {
+            e.target.classList.toggle("active");
+            document.getElementById("calc-container").classList.toggle("scientific");
+        });
+
+        colorPicker.addEventListener("input", (e) => {
+            document.documentElement.style.setProperty('--accent', e.target.value);
+        });
+
+        // ── Input helpers ──────────────────────────────────────────────────────
+        function appendNumber(num) {
+            // After = was pressed, starting a new number clears everything
+            if (justCalculated) {
+                expression = [];
+                currentInput = "";
+                justCalculated = false;
+            }
+            if (num === "." && currentInput.includes(".")) return;
+            if (currentInput.replace(/[^0-9]/g, "").length >= 15) return;
+            currentInput += num;
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            justCalculated = false;
+
+            // If nothing typed yet and expression exists, replace last operator
+            if (currentInput === "") {
+                if (expression.length > 0) {
+                    // Replace last operator token
+                    expression[expression.length - 1] = op;
+                    updateDisplay();
+                }
+                return;
+            }
+
+            // Push current number + operator into expression
+            expression.push(currentInput);
+            expression.push(op);
+            currentInput = "";
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            expression = [];
+            currentInput = "";
+            justCalculated = false;
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            justCalculated = false;
+            if (currentInput.length > 0) {
+                currentInput = currentInput.slice(0, -1);
+            } else if (expression.length > 0) {
+                // Remove last operator, restore the number before it
+                expression.pop(); // remove operator
+                currentInput = expression.pop() || ""; // restore number
+            }
+            updateDisplay();
+        }
+
+        // ── Scientific ops ─────────────────────────────────────────────────────
+        function sciOp(type) {
+            if (currentInput === "" && expression.length === 0) return;
+
+            // Work on whatever is currently displayed as the "current value"
+            const target = currentInput !== "" ? currentInput : null;
+            if (!target) return;
+
+            const val = parseFloat(target);
+            let res;
+            switch (type) {
+                case 'sin':  res = Math.sin(val); break;
+                case 'cos':  res = Math.cos(val); break;
+                case 'tan':  res = Math.tan(val); break;
+                case 'log':  res = Math.log10(val); break;
+                case 'sqrt': res = Math.sqrt(val); break;
+                case 'pow':
+                    // Treat xʸ as an operator: push current number then ^
+                    expression.push(currentInput);
+                    expression.push("^");
+                    currentInput = "";
+                    updateDisplay();
+                    return;
+            }
+
+            const formattedRes = parseFloat(res.toFixed(8)).toString();
+            addToHistory(`${type}(${val}) = ${formattedRes}`);
+            currentInput = formattedRes;
+            updateDisplay();
+        }
+
+        // ── Evaluator ──────────────────────────────────────────────────────────
+        // Manual precedence parser (no eval):
+        //   Pass 1: resolve ^ (right-to-left)
+        //   Pass 2: resolve * and / (left-to-right)
+        //   Pass 3: resolve + and - (left-to-right)
+
+        function evalTokens(tokens) {
+            // Copy so we don't mutate
+            let t = [...tokens];
+
+            // Pass 1: exponentiation (right-to-left, so process last ^ first)
+            let i = t.length - 2;
+            while (i >= 0) {
+                if (t[i] === "^") {
+                    const base = parseFloat(t[i - 1]);
+                    const exp  = parseFloat(t[i + 1]);
+                    const res  = Math.pow(base, exp);
+                    t.splice(i - 1, 3, res.toString());
+                    i -= 2;
+                } else {
+                    i -= 2;
+                }
+            }
+
+            // Pass 2: * and /
+            i = 1;
+            while (i < t.length) {
+                if (t[i] === "*" || t[i] === "/") {
+                    const a = parseFloat(t[i - 1]);
+                    const b = parseFloat(t[i + 1]);
+                    let res;
+                    if (t[i] === "*") res = a * b;
+                    else res = b !== 0 ? a / b : NaN;
+                    t.splice(i - 1, 3, res.toString());
+                    // Don't advance i — new token is now at i-1
+                } else {
+                    i += 2;
+                }
+            }
+
+            // Pass 3: + and -
+            i = 1;
+            while (i < t.length) {
+                if (t[i] === "+" || t[i] === "-") {
+                    const a = parseFloat(t[i - 1]);
+                    const b = parseFloat(t[i + 1]);
+                    const res = t[i] === "+" ? a + b : a - b;
+                    t.splice(i - 1, 3, res.toString());
+                } else {
+                    i += 2;
+                }
+            }
+
+            return parseFloat(t[0]);
+        }
+
+        function calculate() {
+            if (currentInput === "" && expression.length === 0) return;
+
+            // Build full token list
+            const tokens = [...expression];
+            if (currentInput !== "") tokens.push(currentInput);
+
+            // Need at least one number + one operator + one number
+            if (tokens.length < 3) return;
+
+            const exprStr = buildExpressionString(tokens);
+            const result  = evalTokens(tokens);
+
+            if (isNaN(result)) {
+                currentInput = "Error";
+                expression = [];
+                justCalculated = true;
+                updateDisplay();
+                return;
+            }
+
+            const formatted = parseFloat(result.toFixed(10)).toString();
+            addToHistory(`${exprStr} = ${formatted}`);
+
+            expression = [];
+            currentInput = formatted;
+            justCalculated = true;
+            updateDisplay();
+        }
+
+        // ── Display ────────────────────────────────────────────────────────────
+        const OP_SYMBOLS = { "+": "+", "-": "−", "*": "×", "/": "÷", "^": "^" };
+
+        function buildExpressionString(tokens) {
+            return tokens.map((t, i) => i % 2 === 1 ? (OP_SYMBOLS[t] || t) : t).join(" ");
+        }
+
+        function updateDisplay() {
+            // Top line: expression so far (pretty symbols)
+            const exprTokens = [...expression];
+            prevOpDisplay.innerText = exprTokens.length
+                ? buildExpressionString(exprTokens)
+                : "";
+
+            // Bottom line: current number being typed, or 0
+            currentOpDisplay.innerText = currentInput || "0";
+        }
+
+        // ── History ────────────────────────────────────────────────────────────
+        function addToHistory(entry) {
+            if (historyList.querySelector(".empty")) historyList.innerHTML = "";
+            const li = document.createElement("li");
+            li.innerText = entry;
+            historyList.prepend(li);
+        }
+
+        function clearHistory() {
+            historyList.innerHTML = '<li class="empty">No history yet</li>';
+        }
+
+        // ── Keyboard support ───────────────────────────────────────────────────
+        window.addEventListener("keydown", (e) => {
+            if (e.key >= "0" && e.key <= "9") appendNumber(e.key);
+            if (e.key === ".")               appendNumber(".");
+            if (e.key === "Enter" || e.key === "=") calculate();
+            if (e.key === "Backspace")       deleteLast();
+            if (e.key === "Escape")          clearDisplay();
+            if (["+", "-", "*", "/"].includes(e.key)) appendOperator(e.key);
+        });
+    </script>
+</body>
+</html>
